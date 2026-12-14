@@ -1,26 +1,93 @@
-import sys,os,glob
-# BFS shortest path, defensive I/O: /input/*.in -> /output/*.out, else stdin->stdout
-def solve(t):
-    w=t.split();i=1;o=[]
-    if not w:return''
-    for _ in range(int(w[0])):
-        R,C=int(w[i]),int(w[i+1]);i+=2;g=w[i:i+R];i+=R
-        s=e=None
-        for r in range(R):
-            for c,ch in enumerate(g[r]):
-                if ch=='S':s=(r,c)
-                if ch=='E':e=(r,c)
-        d={s:0};q=[s];ans=-1
-        for r,c in q:
-            if (r,c)==e:ans=d[e];break
-            for dr,dc in((1,0),(-1,0),(0,1),(0,-1)):
-                n=(r+dr,c+dc)
-                if 0<=n[0]<R and 0<=n[1]<C and g[n[0]][n[1]]!='#' and n not in d:
-                    d[n]=d[(r,c)]+1;q.append(n)
-        o.append(str(ans))
-    return'\n'.join(o)+'\n'
-fs=sorted(glob.glob('/input/*.in'))
-if fs:
-    os.makedirs('/output',exist_ok=True)
-    for f in fs:open('/output/'+os.path.basename(f)[:-3]+'.out','w').write(solve(open(f).read()))
-else:sys.stdout.write(solve(sys.stdin.read()))
+#!/usr/bin/env python3
+"""Tiny Maze Shortest Path.
+
+Reads T ASCII mazes and writes the shortest 4-direction step
+count from S to E per maze, or -1 when E is unreachable.
+Breadth-first search on flat cell indexes: the first time the
+search reaches E, that distance is the shortest path.
+"""
+
+import glob
+import os
+import sys
+
+
+def shortest(grid, rows, cols):
+    """BFS over one maze given as a list of row strings."""
+    start = -1
+    goal = -1
+    for r in range(rows):
+        row = grid[r]
+        for c in range(cols):
+            if row[c] == "S":
+                start = r * cols + c
+            elif row[c] == "E":
+                goal = r * cols + c
+    if start < 0 or goal < 0:
+        return -1
+    dist = [-1] * (rows * cols)
+    dist[start] = 0
+    queue = [start]
+    head = 0
+    while head < len(queue):
+        cell = queue[head]
+        head += 1
+        if cell == goal:
+            return dist[cell]
+        r, c = divmod(cell, cols)
+        step = dist[cell] + 1
+        neighbours = []
+        if r > 0:
+            neighbours.append(cell - cols)
+        if r + 1 < rows:
+            neighbours.append(cell + cols)
+        if c > 0:
+            neighbours.append(cell - 1)
+        if c + 1 < cols:
+            neighbours.append(cell + 1)
+        for nxt in neighbours:
+            nr, nc = divmod(nxt, cols)
+            if dist[nxt] < 0 and grid[nr][nc] != "#":
+                if nxt == goal:
+                    # BFS discovers cells in distance order, so
+                    # first discovery of E is already shortest.
+                    return step
+                dist[nxt] = step
+                queue.append(nxt)
+    return -1
+
+
+def solve(text):
+    """Parse the whole batch: T, then R C and R rows per maze."""
+    tokens = text.split()
+    if not tokens:
+        return ""
+    pos = 1
+    answers = []
+    for _ in range(int(tokens[0])):
+        rows = int(tokens[pos])
+        cols = int(tokens[pos + 1])
+        pos += 2
+        grid = tokens[pos:pos + rows]
+        pos += rows
+        answers.append(str(shortest(grid, rows, cols)))
+    return "\n".join(answers) + "\n"
+
+
+def main():
+    """Harness files /input/*.in -> /output/*.out, else stdio."""
+    inputs = sorted(glob.glob("/input/*.in"))
+    if inputs:
+        os.makedirs("/output", exist_ok=True)
+        for path in inputs:
+            with open(path, encoding="utf-8") as handle:
+                result = solve(handle.read())
+            name = os.path.basename(path)[:-3] + ".out"
+            with open("/output/" + name, "w", encoding="utf-8") as out:
+                out.write(result)
+    else:
+        sys.stdout.write(solve(sys.stdin.read()))
+
+
+if __name__ == "__main__":
+    main()

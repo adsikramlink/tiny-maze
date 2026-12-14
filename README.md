@@ -4,6 +4,10 @@
 
 Entry for the [make.fun bounty](https://make.fun/bounty/u-bryanphan-tiny-maze-shortest-path-fewest-python-3eccfb3d).
 
+Breadth-first search over flat cell indexes. Reads
+`/input/*.in` to `/output/*.out`, or stdin to stdout:
+`python3 main.py < sample.txt`.
+
 ## License
 
 MIT
